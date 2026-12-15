@@ -47,7 +47,7 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 <div id="sched" hidden>
 <div class="bk"><a href="#v1" id="back">← Înapoi la pagina de început</a></div>
 <div class="top"><div><h1>Studio Masaj</h1><p>Vezi toată săptămâna dintr-o privire și apasă pe o oră liberă.</p></div></div>
-<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Ocupat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button></div></div>
+<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Ocupat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm">Am o întrebare despre programarea mea</button></div></div>
 <footer><span id="mode"></span></footer>
 </div>
 <style>*{box-sizing:border-box}button{font:inherit;cursor:pointer}
@@ -65,7 +65,14 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 footer{max-width:960px;margin:20px auto;padding:0 16px;display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:13px;flex-wrap:wrap}
 #admin{max-width:960px;margin:0 auto 40px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
 #admin h3{margin:0 0 10px}.at{width:100%;border-collapse:collapse;font-size:14px}.at th,.at td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-.cr{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.dn{width:auto;padding:9px 14px;background:#b3261e}#cn{display:block;margin:14px auto 0}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.dn{width:auto;padding:9px 14px;background:#b3261e}#cn{display:block;margin:14px auto 0}#cm{display:block;margin:10px auto 0}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow:auto;margin:12px 0;padding:2px}
+.bb{max-width:86%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.bb small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+.bb.me{align-self:flex-end;background:var(--ac);color:#fff;border-bottom-right-radius:4px}
+.bb.ad{align-self:flex-start;background:#e6ecee;color:var(--ink);border-bottom-left-radius:4px}
+.btn.sec{background:#fff;color:var(--ac);border:2px solid var(--ac);margin-top:10px}
+.cnt{font-size:12px;color:var(--mut);text-align:right;margin:-4px 0 8px}
 </style>
 <style>.pills{list-style:none;padding:0;margin:0 0 28px;display:flex;flex-wrap:wrap;gap:10px;font-family:system-ui,sans-serif}
 .pills li{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 16px;font-size:15px}
@@ -164,8 +171,9 @@ function openForm(id){
     const btn=ov.querySelector('#fg');btn.disabled=true;e.textContent='';
     const info={name:n,phone:p,address:ad,note:ov.querySelector('#fo').value.trim(),service:ov.querySelector('#fs').value};
     try{await book(id,info);
-      ov.querySelector('.md').innerHTML='<div class="ok"><div class="tick">✓</div><h2>Ești programat(ă)</h2><p>'+esc(fmtId(id))+'<br>'+esc(svc(info.service).n)+'</p><p class="mut">Te rugăm să ajungi cu 5 minute mai devreme. Poți anula din pagină, cu cel puțin '+CFG.cancelHours+' ore înainte.</p><button class="btn" id="fc">Închide</button></div>';
+      ov.querySelector('.md').innerHTML='<div class="ok"><div class="tick">✓</div><h2>Ești programat(ă)</h2><p>'+esc(fmtId(id))+'<br>'+esc(svc(info.service).n)+'</p><p class="mut">Te rugăm să ajungi cu 5 minute mai devreme. Poți anula din pagină, cu cel puțin '+CFG.cancelHours+' ore înainte.</p><button class="btn sec" id="fq">Ai o întrebare? Scrie-mi</button><button class="btn" id="fc" style="margin-top:10px">Închide</button></div>';
       ov.querySelector('#fc').onclick=close;
+      ov.querySelector('#fq').onclick=()=>{close();openChat(info.phone)};
     }catch(err){btn.disabled=false;e.textContent=err.message==='taken'?'Ora tocmai a fost rezervată de altcineva. Alege altă oră.':err.message==='limit'?'Ai deja 4 programări viitoare cu acest număr. Anulează una sau sună-ne.':err.message==='invalid'?'Verifică datele introduse sau alege altă oră.':'Nu s-a putut salva. Verifică internetul și încearcă din nou.';if(err.message==='taken')setTimeout(close,1800)}
   };
 }
@@ -201,6 +209,45 @@ function openCancel(){
     catch(x){b.disabled=false;out.insertAdjacentHTML('afterbegin','<p class="er">'+(x.message==='late'?'Sunt sub '+CFG.cancelHours+' ore până la programare, nu se mai poate anula. Sună-ne.':'Nu s-a putut anula. Încearcă din nou.')+'</p>')}};
 }
 
+function fmtMsg(t){try{return new Date(t).toLocaleString('ro-RO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function openChat(phone){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML='<div class="md" role="dialog" aria-modal="true"><button class="x" aria-label="Închide">×</button><h2>Întrebări și mesaje</h2><div id="ch"></div></div>';
+  document.body.appendChild(ov);
+  const ch=ov.querySelector('#ch'),close=()=>{clearInterval(tm);ov.remove()};let tm=null,PH='',LAST='';
+  ov.addEventListener('click',e=>{if(e.target===ov)close()});ov.querySelector('.x').onclick=close;
+  const ask=(err)=>{
+    ch.innerHTML='<p class="mut">Scrie numărul de telefon folosit la programare, ca să vezi conversația.</p><div class="f"><label for="mp">Telefon</label><input id="mp" type="tel" autocomplete="tel" placeholder="Ex: 0722 123 456" value="'+esc(localStorage.getItem('mq_ph')||'')+'"></div><p class="er" id="me">'+(err||'')+'</p><button class="btn" id="mg">Deschide conversația</button>';
+    ch.querySelector('#mg').onclick=()=>{const v=ch.querySelector('#mp').value.trim();if(dg(v).length<9){ch.querySelector('#me').textContent='Numărul de telefon pare incomplet.';return}start(v)};
+  };
+  const draw=(rows,keepText)=>{
+    const sig=JSON.stringify(rows.map(r=>r.id));
+    const box=ch.querySelector('.msgs');if(!box)return;
+    if(sig===LAST)return;LAST=sig;
+    const down=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+    box.innerHTML=rows.length?rows.map(r=>'<div class="bb '+(r.from_admin?'ad':'me')+'">'+esc(r.body)+'<small>'+(r.from_admin?'Răspuns · ':'')+esc(fmtMsg(r.created_at))+'</small></div>').join(''):'<p class="mut" style="margin:0">Scrie mai jos întrebarea ta, de exemplu despre deplasare, costuri sau mai multe programări una după alta. Îți răspund cât pot de repede, iar răspunsul apare aici.</p>';
+    if(down||!rows.length||sig!==LAST)box.scrollTop=box.scrollHeight;
+  };
+  const load=async()=>{try{const rows=await sb('/rest/v1/rpc/my_messages',{method:'POST',body:{p_phone:PH}});draw(rows)}catch(e){}};
+  const start=async(v)=>{
+    PH=v;LAST='';
+    ch.innerHTML='<div class="msgs"><p class="mut" style="margin:0">Se încarcă...</p></div><div class="f"><label for="mt">Mesajul tău</label><textarea id="mt" rows="3" maxlength="500" placeholder="Scrie aici întrebarea ta"></textarea></div><div class="cnt" id="mc">0 / 500</div><p class="er" id="me"></p><button class="btn" id="ms">Trimite mesajul</button><p class="mut" style="margin-top:10px">Poți scrie doar dacă ai o programare viitoare. Dacă e urgent, sună-mă.</p>';
+    const ta=ch.querySelector('#mt');ta.oninput=()=>{ch.querySelector('#mc').textContent=ta.value.length+' / 500'};
+    try{const rows=await sb('/rest/v1/rpc/my_messages',{method:'POST',body:{p_phone:PH}});localStorage.setItem('mq_ph',v);draw(rows)}
+    catch(e){ask('Nu am putut încărca conversația. Încearcă din nou.');return}
+    clearInterval(tm);tm=setInterval(()=>{if(!document.hidden)load()},8000);
+    ch.querySelector('#ms').onclick=async()=>{
+      const txt=ta.value.trim(),er=ch.querySelector('#me'),b=ch.querySelector('#ms');
+      if(!txt){er.textContent='Scrie un mesaj.';return}
+      b.disabled=true;er.textContent='';
+      try{await sb('/rest/v1/rpc/send_message',{method:'POST',body:{p_phone:PH,p_body:txt}});ta.value='';ch.querySelector('#mc').textContent='0 / 500';LAST='';await load()}
+      catch(x){er.textContent=x.message==='nobooking'?'Poți scrie doar dacă ai o programare viitoare cu acest număr.':x.message==='limit'?'Ai trimis prea multe mesaje azi. Încearcă mâine sau sună-mă.':x.message==='invalid'?'Mesajul e gol sau prea lung (maxim 500 de caractere).':'Nu s-a trimis. Verifică internetul și încearcă din nou.'}
+      b.disabled=false;
+    };
+  };
+  if(phone&&dg(phone).length>=9)start(phone);else ask();
+}
+
 const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 let ws=mon(new Date());
 $('#pv').onclick=()=>{ws.setDate(ws.getDate()-7);paint()};
@@ -218,6 +265,7 @@ function paint(){
 }
 $('#tb').onclick=e=>{const b=e.target.closest('.fr');if(b)openForm(b.dataset.id)};
 $('#cn').onclick=openCancel;
+$('#cm').onclick=()=>openChat(localStorage.getItem('mq_ph')||'');
 initStore(paint);
 let LV='v1';
 function route(){const h=location.hash.slice(1),s=h==='programare';

@@ -45,6 +45,13 @@ th{font-size:11px}th b{font-size:14px}
 td.hr{width:34px;font-size:10.5px;padding-right:2px}
 td button{height:40px;border-radius:7px;font-size:10px;padding:0 1px}
 }
+.tabs button{position:relative}.bd{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#d93025;color:#fff;font-size:12px;font-weight:700;padding:0 6px;margin-left:6px;vertical-align:middle}
+.cv{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;background:#fff;cursor:pointer}
+.cv .tx{flex:1;min-width:0}.cv .t{font-weight:700}.cv .p{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv .dt{font-size:12px;color:var(--mut)}
+.cv .dot{min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#d93025;color:#fff;font-size:12px;font-weight:700}.cv.un{border-color:#d93025}
+.th{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin:12px 0;padding:2px}
+.bb{max-width:86%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word}.bb small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+.bb.cl2{align-self:flex-start;background:#e6ecee;color:var(--ink);border-bottom-left-radius:4px}.bb.me{align-self:flex-end;background:var(--ac);color:#fff;border-bottom-right-radius:4px}
 .dh{margin:16px 0 6px;font-size:15px;font-weight:700;color:var(--ac2)}
 .it{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;background:#fff}
 .it .t{font-weight:700;font-size:16px}.it .s{font-size:13px;color:var(--mut)}.it .l{margin:6px 0;font-size:15px}.it a{color:var(--ac);font-weight:600}
@@ -72,7 +79,7 @@ td button{height:40px;border-radius:7px;font-size:10px;padding:0 1px}
 
 <div id="ap" hidden>
   <div class="bar"><h1>Administrator · Masaj</h1><button id="rf" aria-label="Reîncarcă">↻</button><button id="lo">Ieșire</button></div>
-  <div class="tabs"><button id="t1" class="on">Orar</button><button id="t2">Programări</button></div>
+  <div class="tabs"><button id="t1" class="on">Orar</button><button id="t2">Programări</button><button id="t3">Mesaje<span class="bd" id="bd" hidden></span></button></div>
   <div class="wrap">
     <section id="v1"><div class="card">
       <div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div>
@@ -83,6 +90,7 @@ td button{height:40px;border-radius:7px;font-size:10px;padding:0 1px}
       <label class="chk"><input type="checkbox" id="hist"> Arată și programările trecute</label>
       <div id="ls"></div>
     </section>
+    <section id="v3" hidden><div id="ms"></div></section>
     <p class="st" id="st"></p>
   </div>
 </div>
@@ -133,14 +141,15 @@ async function api(path,opt){
 }
 
 /* ---- date ---- */
-let TAKEN={},CONTACTS={},OK=false;
+let TAKEN={},CONTACTS={},MSG=[],OK=false;
 async function load(){
   try{
-    const [t,c]=await Promise.all([api('/rest/v1/taken?select=id,service&order=id&limit=5000'),api('/rest/v1/contacts?select=*&order=id&limit=5000')]);
+    const [t,c,m]=await Promise.all([api('/rest/v1/taken?select=id,service&order=id&limit=5000'),api('/rest/v1/contacts?select=*&order=id&limit=5000'),api('/rest/v1/messages?select=*&order=created_at&limit=5000').catch(e=>{if(e.message==='noauth')throw e;return null})]);
+    if(m)MSG=m;
     TAKEN={};t.forEach(r=>TAKEN[r.id]=r);CONTACTS={};c.forEach(r=>CONTACTS[r.id]=r);OK=true;
     $('#st').textContent='Actualizat '+new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})+' · '+(n=>n+(n===1?' programare viitoare':' programări viitoare'))(Object.values(TAKEN).filter(x=>x.service!=='blocat'&&slotDate(x.id)>new Date()).length);
   }catch(e){if(e.message==='noauth')return;OK=false;$('#st').textContent='Nu mă pot conecta. Verifică internetul.'}
-  paint();
+  paint();paintMsgs();
 }
 
 /* ---- orar ---- */
@@ -186,8 +195,8 @@ function paintList(){
   $('#ls').innerHTML=out;
 }
 $('#hist').onchange=paintList;
-$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);
-function tab(n){TAB=n;$('#v1').hidden=n!==1;$('#v2').hidden=n!==2;$('#t1').classList.toggle('on',n===1);$('#t2').classList.toggle('on',n===2)}
+$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);$('#t3').onclick=()=>tab(3);
+function tab(n){TAB=n;[1,2,3].forEach(i=>{$('#v'+i).hidden=n!==i;$('#t'+i).classList.toggle('on',n===i)})}
 $('#ls').onclick=async e=>{
   const m=e.target.closest('[data-maps]');if(m){window.open(m.dataset.maps,'_blank','noopener');return}
   const d=e.target.closest('[data-del]');if(d)askCancel(d.dataset.del);
@@ -256,6 +265,37 @@ async function openDay(ds){
   if(blk.length)w.q('#b2').onclick=async()=>{if(await run(w.q('#b2'),async()=>{await api('/rest/v1/taken?id=gte.'+ds+'_00&id=lte.'+ds+'_99&service=eq.blocat',{method:'DELETE'});blk.forEach(id=>delete TAKEN[id])},w.q('#er'))){w.close();paint()}};
 }
 $('#tb').onclick=e=>{const d=e.target.closest('[data-day]');if(d){openDay(d.dataset.day);return}const b=e.target.closest('[data-id]');if(b)openSlot(b.dataset.id)};
+
+
+/* ---- mesaje ---- */
+const fmtM=t=>{try{return new Date(t).toLocaleString('ro-RO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+function convs(){
+  const g={};MSG.forEach(m=>{(g[m.phone_key]=g[m.phone_key]||[]).push(m)});
+  return Object.keys(g).map(k=>{const a=g[k],last=a[a.length-1],un=a.filter(x=>!x.from_admin&&!x.read_by_admin).length;
+    const nm=(a.slice().reverse().find(x=>!x.from_admin)||last).name;
+    const c=Object.values(CONTACTS).find(x=>x.phone_key===k);
+    return {k,a,last,un,name:nm||(c&&c.name)||k,phone:c?c.phone:k}}).sort((x,y)=>new Date(y.last.created_at)-new Date(x.last.created_at));
+}
+function paintMsgs(){
+  const cs=convs(),un=cs.reduce((n,c)=>n+c.un,0),bd=$('#bd');
+  bd.hidden=!un;bd.textContent=un;
+  document.title=(un?'('+un+') ':'')+'Administrator · Masaj';
+  $('#ms').innerHTML=cs.length?cs.map(c=>'<div class="cv'+(c.un?' un':'')+'" data-k="'+esc(c.k)+'"><div class="tx"><div class="t">'+esc(c.name)+'</div><div class="p">'+(c.last.from_admin?'Tu: ':'')+esc(c.last.body)+'</div><div class="dt">'+esc(fmtM(c.last.created_at))+'</div></div>'+(c.un?'<span class="dot">'+c.un+'</span>':'')+'</div>').join(''):'<div class="card"><p class="mut" style="margin:0">Nu ai niciun mesaj încă. Clienții cu o programare viitoare îți pot scrie din pagina lor.</p></div>';
+}
+$('#ms').onclick=e=>{const c=e.target.closest('[data-k]');if(c)openConv(c.dataset.k)};
+async function openConv(k){
+  const c0=convs().find(x=>x.k===k);if(!c0)return;
+  const tel=dg(c0.phone);
+  const w=modal('<h2>'+esc(c0.name)+'</h2><p class="when">'+(tel.length>=9?'<a href="tel:'+esc(tel)+'">📞 '+esc(c0.phone)+'</a>':'')+'</p><div class="th" id="th"></div><div class="f"><textarea id="rt" rows="3" maxlength="500" placeholder="Scrie răspunsul tău"></textarea></div><button class="btn" id="rs">Trimite răspunsul</button><p class="er" id="er"></p>');
+  const draw=()=>{const c=convs().find(x=>x.k===k);const th=w.q('#th');if(!c)return;th.innerHTML=c.a.map(m=>'<div class="bb '+(m.from_admin?'me':'cl2')+'">'+esc(m.body)+'<small>'+(m.from_admin?'Tu · ':'')+esc(fmtM(m.created_at))+'</small></div>').join('');th.scrollTop=th.scrollHeight};
+  draw();
+  const unread=MSG.filter(m=>m.phone_key===k&&!m.from_admin&&!m.read_by_admin);
+  if(unread.length){try{await api('/rest/v1/messages?phone_key=eq.'+encodeURIComponent(k)+'&from_admin=eq.false&read_by_admin=eq.false',{method:'PATCH',body:{read_by_admin:true},prefer:'return=minimal'});unread.forEach(m=>m.read_by_admin=true);paintMsgs()}catch(e){}}
+  w.q('#rs').onclick=async()=>{
+    const txt=w.q('#rt').value.trim(),er=w.q('#er');if(!txt){er.textContent='Scrie un răspuns.';return}
+    if(await run(w.q('#rs'),async()=>{const r=await api('/rest/v1/messages',{method:'POST',body:{phone_key:k,name:c0.name,body:txt,from_admin:true,read_by_admin:true},prefer:'return=representation'});MSG.push(r&&r[0]?r[0]:{phone_key:k,name:c0.name,body:txt,from_admin:true,read_by_admin:true,created_at:new Date().toISOString(),id:Date.now()})},er)){w.q('#rt').value='';w.q('#rs').disabled=false;draw();paintMsgs()}
+  };
+}
 
 /* ---- login / ieșire ---- */
 function show(){
