@@ -47,7 +47,7 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 <div id="sched" hidden>
 <div class="bk"><a href="#v1" id="back">← Înapoi la pagina de început</a></div>
 <div class="top"><div><h1>Studio Masaj</h1><p>Vezi toată săptămâna dintr-o privire și apasă pe o oră liberă.</p></div></div>
-<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Ocupat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm">Am o întrebare despre programarea mea</button></div></div>
+<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Ocupat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm" hidden>Am o întrebare despre programarea mea</button></div></div>
 <footer><span id="mode"></span></footer>
 </div>
 <style>*{box-sizing:border-box}button{font:inherit;cursor:pointer}
@@ -65,7 +65,10 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 footer{max-width:960px;margin:20px auto;padding:0 16px;display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:13px;flex-wrap:wrap}
 #admin{max-width:960px;margin:0 auto 40px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
 #admin h3{margin:0 0 10px}.at{width:100%;border-collapse:collapse;font-size:14px}.at th,.at td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-.cr{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.dn{width:auto;padding:9px 14px;background:#b3261e}#cn{display:block;margin:14px auto 0}#cm{display:block;margin:10px auto 0}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.dn{width:auto;padding:9px 14px;background:#b3261e}#cn{display:block;margin:14px auto 0}
+.wa{position:fixed;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:700;font-size:15px;padding:11px 16px 11px 12px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.wa svg{width:24px;height:24px;fill:#fff}
+body{padding-bottom:70px}#cm{display:block;margin:10px auto 0}#cm[hidden]{display:none}
 .msgs{display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow:auto;margin:12px 0;padding:2px}
 .bb{max-width:86%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
 .bb small{display:block;font-size:11px;opacity:.75;margin-top:3px}
@@ -171,9 +174,8 @@ function openForm(id){
     const btn=ov.querySelector('#fg');btn.disabled=true;e.textContent='';
     const info={name:n,phone:p,address:ad,note:ov.querySelector('#fo').value.trim(),service:ov.querySelector('#fs').value};
     try{await book(id,info);
-      ov.querySelector('.md').innerHTML='<div class="ok"><div class="tick">✓</div><h2>Ești programat(ă)</h2><p>'+esc(fmtId(id))+'<br>'+esc(svc(info.service).n)+'</p><p class="mut">Te rugăm să ajungi cu 5 minute mai devreme. Poți anula din pagină, cu cel puțin '+CFG.cancelHours+' ore înainte.</p><button class="btn sec" id="fq">Ai o întrebare? Scrie-mi</button><button class="btn" id="fc" style="margin-top:10px">Închide</button></div>';
+      ov.querySelector('.md').innerHTML='<div class="ok"><div class="tick">✓</div><h2>Ești programat(ă)</h2><p>'+esc(fmtId(id))+'<br>'+esc(svc(info.service).n)+'</p><p class="mut">Te rugăm să ajungi cu 5 minute mai devreme. Poți anula din pagină, cu cel puțin '+CFG.cancelHours+' ore înainte.</p><a class="btn sec" id="fq" href="https://wa.me/40727448615?text=Bun%C4%83%20ziua%21%20Am%20o%20%C3%AEntrebare%20despre%20masajul%20la%20domiciliu." target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Ai o întrebare? Scrie-mi pe WhatsApp</a><button class="btn" id="fc" style="margin-top:10px">Închide</button></div>';
       ov.querySelector('#fc').onclick=close;
-      ov.querySelector('#fq').onclick=()=>{close();openChat(info.phone)};
     }catch(err){btn.disabled=false;e.textContent=err.message==='taken'?'Ora tocmai a fost rezervată de altcineva. Alege altă oră.':err.message==='limit'?'Ai deja 4 programări viitoare cu acest număr. Anulează una sau sună-ne.':err.message==='invalid'?'Verifică datele introduse sau alege altă oră.':'Nu s-a putut salva. Verifică internetul și încearcă din nou.';if(err.message==='taken')setTimeout(close,1800)}
   };
 }
@@ -274,4 +276,4 @@ function route(){const h=location.hash.slice(1),s=h==='programare';
   $('#back').setAttribute('href','#'+LV);window.scrollTo(0,0)}
 
 window.addEventListener('hashchange',route);route();
-</script></body></html>
+</script><a class="wa" href="https://wa.me/40727448615?text=Bun%C4%83%20ziua%21%20Am%20o%20%C3%AEntrebare%20despre%20masajul%20la%20domiciliu." target="_blank" rel="noopener" aria-label="Scrie-mi pe WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.2 14.8l-.4-.2-2.6.7.7-2.5-.3-.4A8 8 0 0 1 12 4zm-3 4c-.3 0-.7.1-1 .5-.3.4-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.7 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5l-2-1c-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.2C9.4 8 9.2 8 9 8z"/></svg>WhatsApp</a></body></html>
