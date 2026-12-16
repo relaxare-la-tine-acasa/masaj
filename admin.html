@@ -141,9 +141,17 @@ async function api(path,opt){
 }
 
 /* ---- date ---- */
-let TAKEN={},CONTACTS={},MSG=[],OK=false;
+let TAKEN={},OPEN={},CONTACTS={},MSG=[],OK=false;
+const isWedLate=id=>{const d=slotDate(id);return d.getDay()===3&&d.getHours()>17};
+const isBlocked=id=>TAKEN[id]?TAKEN[id].service==='blocat':isWedLate(id)&&!OPEN[id];
+async function unblock(id){
+  if(isWedLate(id)){await api('/rest/v1/open_slots',{method:'POST',body:{id},prefer:'resolution=ignore-duplicates,return=minimal'});OPEN[id]=1}
+  if(TAKEN[id]&&TAKEN[id].service==='blocat'){await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id)+'&service=eq.blocat',{method:'DELETE'});delete TAKEN[id]}
+}
 async function load(){
   try{
+    const op=await api('/rest/v1/open_slots?select=id').catch(e=>{if(e.message==='noauth')throw e;return null});
+    if(op){OPEN={};op.forEach(r=>OPEN[r.id]=1)}
     const [t,c,m]=await Promise.all([api('/rest/v1/taken?select=id,service&order=id&limit=5000'),api('/rest/v1/contacts?select=*&order=id&limit=5000'),api('/rest/v1/messages?select=*&order=created_at&limit=5000').catch(e=>{if(e.message==='noauth')throw e;return null})]);
     if(m)MSG=m;
     TAKEN={};t.forEach(r=>TAKEN[r.id]=r);CONTACTS={};c.forEach(r=>CONTACTS[r.id]=r);OK=true;
@@ -160,7 +168,7 @@ $('#nx').onclick=()=>{ws.setDate(ws.getDate()+7);paint()};
 $('#az').onclick=()=>{ws=mon(new Date());paint()};
 function cell(d,h){
   const id=ymd(d)+'_'+pad(h),t=TAKEN[id],dt=new Date(d);dt.setHours(h,0,0,0);const past=dt<=new Date();
-  if(d.getDay()===3&&h>17&&!t&&!past)return '<td><button class="bl" disabled>Blocat</button></td>';
+  if(!t&&!past&&isBlocked(id))return '<td><button class="bl" data-id="'+id+'">Blocat</button></td>';
   if(t){const c=CONTACTS[id];
     if(t.service==='blocat')return '<td><button class="bl'+(past?' pb':'')+'" data-id="'+id+'">Blocat</button></td>';
     return '<td><button class="bk'+(past?' pb':'')+'" data-id="'+id+'">'+esc(c?c.name:'Programat')+'</button></td>'}
@@ -219,12 +227,14 @@ async function askCancel(id){
   const w=modal('<h2>Anulezi programarea?</h2><p class="when">'+esc(fmtId(id))+'</p><p>'+esc(c.name||'')+(c.phone?' · '+esc(c.phone):'')+'</p><button class="btn dn" id="go">Da, anulează</button><p class="er" id="er"></p>');
   w.q('#go').onclick=async()=>{if(await run(w.q('#go'),async()=>{await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id),{method:'DELETE'});delete TAKEN[id];delete CONTACTS[id];},w.q('#er'))){w.close();paint()}};
 }
-function openSlot(id){
+function openSlot(id,booking){
   const t=TAKEN[id],past=slotDate(id)<=new Date();
-  if(t&&t.service==='blocat'){
-    const w=modal('<h2>Oră blocată</h2><p class="when">'+esc(fmtId(id))+'</p><button class="btn alt" id="go">Deblochează ora</button><p class="er" id="er"></p>');
-    w.q('#go').onclick=async()=>{if(await run(w.q('#go'),async()=>{await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id),{method:'DELETE'});delete TAKEN[id]},w.q('#er'))){w.close();paint()}};return}
-  if(t){const c=CONTACTS[id]||{},tel=dg(c.phone);
+  if(!booking&&isBlocked(id)){
+    const w=modal('<h2>Oră blocată</h2><p class="when">'+esc(fmtId(id))+'</p><button class="btn" id="bk" style="margin-bottom:8px">Fă o rezervare</button><button class="btn alt" id="go">Deblochează ora (liberă pentru clienți)</button><p class="er" id="er"></p>');
+    w.q('#bk').onclick=()=>{w.close();openSlot(id,true)};
+    w.q('#go').onclick=async()=>{if(await run(w.q('#go'),()=>unblock(id),w.q('#er'))){w.close();paint()}};return}
+  if(t&&t.service==='blocat'&&!booking)return;
+  if(t&&t.service!=='blocat'){const c=CONTACTS[id]||{},tel=dg(c.phone);
     const w=modal('<h2>'+esc(c.name||'Programare')+'</h2><p class="when">'+esc(fmtId(id))+'</p><p class="mut" style="margin:0 0 6px">'+esc(SV[t.service]||t.service)+'</p>'+
       (c.phone?'<p>📞 <a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a></p>':'')+(c.address?'<p>📍 '+esc(c.address)+'</p>':'')+(c.note?'<p class="mut">📝 '+esc(c.note)+'</p>':'')+
       (c.address?'<button class="btn alt" id="mp" style="margin-bottom:8px">Deschide harta</button>':'')+'<button class="btn dn" id="go">Anulează programarea</button><p class="er" id="er"></p>');
@@ -243,11 +253,13 @@ function openSlot(id){
     if(mode==='book'&&w.q('#fn').value.trim().length<2){er.textContent='Scrie numele clientului.';return}
     const ok=await run(w.q('#go'),async()=>{
       const svc=mode==='block'?'blocat':w.q('#fs').value;
+      const had=TAKEN[id]&&TAKEN[id].service==='blocat';
+      if(had){if(svc==='blocat')return;await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id)+'&service=eq.blocat',{method:'DELETE'});delete TAKEN[id]}
       await api('/rest/v1/taken',{method:'POST',body:{id,service:svc},prefer:'return=minimal'});
       TAKEN[id]={id,service:svc};
       if(mode==='book'){
         const ph=w.q('#fp').value.trim(),row={id,name:w.q('#fn').value.trim(),phone:ph,phone_key:dg(ph).slice(-9),address:w.q('#fa').value.trim(),note:w.q('#fo').value.trim()||null,service:svc};
-        try{await api('/rest/v1/contacts',{method:'POST',body:row,prefer:'return=minimal'})}catch(e){try{await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(x){}delete TAKEN[id];throw e}
+        try{await api('/rest/v1/contacts',{method:'POST',body:row,prefer:'return=minimal'})}catch(e){try{await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(x){}delete TAKEN[id];if(had){try{await api('/rest/v1/taken',{method:'POST',body:{id,service:'blocat'},prefer:'return=minimal'});TAKEN[id]={id,service:'blocat'}}catch(x){}}throw e}
         CONTACTS[id]=row;
       }
     },er);
@@ -255,14 +267,14 @@ function openSlot(id){
   };
 }
 async function openDay(ds){
-  const ids=HOURS.map(h=>ds+'_'+pad(h)),free=ids.filter(i=>!TAKEN[i]&&slotDate(i)>new Date()&&!(slotDate(i).getDay()===3&&slotDate(i).getHours()>17)),blk=ids.filter(i=>TAKEN[i]&&TAKEN[i].service==='blocat');
+  const ids=HOURS.map(h=>ds+'_'+pad(h)),free=ids.filter(i=>!TAKEN[i]&&slotDate(i)>new Date()&&!(slotDate(i).getDay()===3&&slotDate(i).getHours()>17)),blk=ids.filter(i=>isBlocked(i)&&(TAKEN[i]||slotDate(i)>new Date()));
   const dd=slotDate(ds+'_00');
   const w=modal('<h2>'+ZILE[dd.getDay()]+' '+pad(dd.getDate())+'.'+pad(dd.getMonth()+1)+'</h2><p class="mut">Orele deja programate nu sunt atinse.</p>'+
     (free.length?'<button class="btn" id="b1" style="margin-bottom:8px">Blochează toată ziua ('+free.length+' ore libere)</button>':'')+
     (blk.length?'<button class="btn alt" id="b2">Deblochează orele blocate ('+blk.length+')</button>':'')+
     (!free.length&&!blk.length?'<p class="mut">Nimic de schimbat în această zi.</p>':'')+'<p class="er" id="er"></p>');
   if(free.length)w.q('#b1').onclick=async()=>{if(await run(w.q('#b1'),async()=>{await api('/rest/v1/taken',{method:'POST',body:free.map(id=>({id,service:'blocat'})),prefer:'return=minimal'});free.forEach(id=>TAKEN[id]={id,service:'blocat'})},w.q('#er'))){w.close();paint()}};
-  if(blk.length)w.q('#b2').onclick=async()=>{if(await run(w.q('#b2'),async()=>{await api('/rest/v1/taken?id=gte.'+ds+'_00&id=lte.'+ds+'_99&service=eq.blocat',{method:'DELETE'});blk.forEach(id=>delete TAKEN[id])},w.q('#er'))){w.close();paint()}};
+  if(blk.length)w.q('#b2').onclick=async()=>{if(await run(w.q('#b2'),async()=>{for(const id of blk)await unblock(id)},w.q('#er'))){w.close();paint()}};
 }
 $('#tb').onclick=e=>{const d=e.target.closest('[data-day]');if(d){openDay(d.dataset.day);return}const b=e.target.closest('[data-id]');if(b)openSlot(b.dataset.id)};
 

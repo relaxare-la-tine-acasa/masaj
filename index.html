@@ -47,7 +47,7 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 <div id="sched" hidden>
 <div class="bk"><a href="#v1" id="back">← Înapoi la pagina de început</a></div>
 <div class="top"><div><h1>Studio Masaj</h1><p>Vezi toată săptămâna dintr-o privire și apasă pe o oră liberă.</p></div></div>
-<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Ocupat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm" hidden>Am o întrebare despre programarea mea</button></div></div>
+<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Rezervat / Blocat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm" hidden>Am o întrebare despre programarea mea</button></div></div>
 <footer><span id="mode"></span></footer>
 </div>
 <style>*{box-sizing:border-box}button{font:inherit;cursor:pointer}
@@ -114,14 +114,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const hours=()=>{const a=[];for(let h=CFG.open;h<CFG.close;h+=CFG.step)a.push(h);return a};
 const svc=id=>CFG.services.find(s=>s.id===id)||CFG.services[0];
 const fmtId=id=>{const [d,h]=id.split('_');const [y,m,dd]=d.split('-');return dd+'.'+m+'.'+y+' · '+h+':00'};
-let TAKEN={},MODE='connecting',RENDER=()=>{};
+let TAKEN={},OPEN={},MODE='connecting',RENDER=()=>{};
+const ruleBlocked=(date,h)=>date.getDay()===3&&h>17&&!OPEN[ymd(date)+'_'+pad(h)];
 function slotState(date,h){
   const now=new Date(),dt=new Date(date);dt.setHours(h,0,0,0);
   if(!CFG.days.includes(date.getDay()))return 'closed';
   const lim=new Date();lim.setDate(lim.getDate()+CFG.advanceDays);
   if(date>lim)return 'closed';
   if(dt<=now)return 'past';
-  return (date.getDay()===3&&h>17)||TAKEN[ymd(date)+'_'+pad(h)]?'taken':'free';
+  return ruleBlocked(date,h)||TAKEN[ymd(date)+'_'+pad(h)]?'taken':'free';
 }
 const freeCount=d=>hours().filter(h=>slotState(d,h)==='free').length;
 
@@ -134,7 +135,7 @@ async function sb(path,opt){
   return j;
 }
 async function loadTaken(){
-  try{const rows=await sb('/rest/v1/taken?select=id,service');const t={};rows.forEach(r=>{t[r.id]={service:r.service}});TAKEN=t;MODE='online'}
+  try{const [rows,op]=await Promise.all([sb('/rest/v1/taken?select=id,service'),sb('/rest/v1/open_slots?select=id').catch(()=>null)]);if(op){OPEN={};op.forEach(r=>{OPEN[r.id]=1})}const t={};rows.forEach(r=>{t[r.id]={service:r.service}});TAKEN=t;MODE='online'}
   catch(e){MODE='error'}
   RENDER();
 }
@@ -262,7 +263,7 @@ function paint(){
   $('#pv').disabled=ws<=mon(new Date());
   let h='<thead><tr><th></th>'+days.map(d=>'<th'+(ymd(d)===t?' class="td"':'')+'>'+ZS[d.getDay()]+'<b>'+d.getDate()+'</b></th>').join('')+'</tr></thead><tbody>';
   hours().forEach(x=>{h+='<tr><td class="hr">'+pad(x)+':00</td>'+days.map(d=>{const s=slotState(d,x);
-    return '<td>'+(s==='free'?'<button class="fr" data-id="'+ymd(d)+'_'+pad(x)+'">Liber</button>':'<button class="'+(s==='taken'?'tk':s==='past'?'ps':'cl')+'" disabled>'+(s==='taken'?'Ocupat':'')+'</button>')+'</td>'}).join('')+'</tr>'});
+    return '<td>'+(s==='free'?'<button class="fr" data-id="'+ymd(d)+'_'+pad(x)+'">Liber</button>':'<button class="'+(s==='taken'?'tk':s==='past'?'ps':'cl')+'" disabled>'+(s==='taken'?((TAKEN[ymd(d)+'_'+pad(x)]||{service:'blocat'}).service==='blocat'?'Blocat':'Rezervat'):'')+'</button>')+'</td>'}).join('')+'</tr>'});
   $('#tb').innerHTML=h+'</tbody>';paintFooter();
 }
 $('#tb').onclick=e=>{const b=e.target.closest('.fr');if(b)openForm(b.dataset.id)};
