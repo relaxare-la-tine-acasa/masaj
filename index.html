@@ -41,6 +41,7 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 .ad{display:flex;gap:14px;align-items:flex-start;margin-top:14px;border:2px solid var(--ac);border-radius:14px;padding:14px 16px;background:#f3fafb}.ad .pin{font-size:26px;line-height:1}.ad h3{margin:0 0 4px;font-size:15px;color:var(--ac)}.ad p{margin:2px 0;font-size:15px}.ad .mut{font-size:13px}
 .lg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mut)}.lg span:before{content:'';display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px;background:#c9f0d3}.lg .a:before{background:#d93025}
 </style><style>#v1 .in{background:rgba(20,12,6,.66);border-radius:22px;padding:24px 20px}#v1 .eyebrow{opacity:1;color:#f3cf9f}#v1 .cta{display:block;text-align:center;box-sizing:border-box;width:100%;background:#b9804a;color:#fff;border-radius:14px;padding:16px;font:600 18px system-ui,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}</style>
+<style>td button.fr,td button.tk{font-size:11px;font-weight:700;letter-spacing:-.3px}.fr{background:#15803d;color:#fff}.fr:hover{background:#11652f}.tk{background:#c5221f}.tk.tb{background:#3c4043}@media(max-width:640px){td button.tk:not(.tb){font-size:8.5px;letter-spacing:-.35px}}@media(max-width:345px){td button.fr,td button.tk,td button.tk:not(.tb){font-size:7.5px;letter-spacing:-.4px}}.lg span:before{background:#15803d}.lg .a:before{background:#c5221f}.lg .b:before{background:#3c4043}</style>
 </head><body>
 <main id="land">
 <section class="lv" id="v1"><div class="in l"><p class="eyebrow">Masaj la domiciliu</p><h1>Doar un clic te desparte de relaxare</h1><p class="sub">Alegi ziua, alegi ora, iar eu vin la tine acasă. Durează mai puțin decât o cafea.</p><a class="cta" href="#programare">Vreau să mă relaxez →</a></div></section>
@@ -48,7 +49,7 @@ td button{width:100%;height:40px;border-radius:9px;border:0;font-size:12px}
 <div id="sched" hidden>
 <div class="bk"><a href="#v1" id="back">← Înapoi la pagina de început</a></div>
 <div class="top"><div><h1>Studio Masaj</h1><p>Vezi toată săptămâna dintr-o privire și apasă pe o oră liberă.</p></div></div>
-<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Rezervat / Blocat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm" hidden>Am o întrebare despre programarea mea</button></div></div>
+<div class="box"><div class="card"><div class="nv"><button id="pv" aria-label="Săptămâna anterioară">‹</button><button id="az">Azi</button><h2 id="wt"></h2><button id="nx" aria-label="Săptămâna următoare">›</button></div><div class="sc"><table id="tb"></table></div><div class="lg"><span>Liber</span><span class="a">Rezervat</span><span class="b">Blocat</span></div><button class="lnk" id="cn">Am o programare și vreau să o anulez</button><button class="lnk" id="cm" hidden>Am o întrebare despre programarea mea</button></div></div>
 <footer><span id="mode"></span></footer>
 </div>
 <style>*{box-sizing:border-box}button{font:inherit;cursor:pointer}
@@ -264,7 +265,7 @@ function paint(){
   $('#pv').disabled=ws<=mon(new Date());
   let h='<thead><tr><th></th>'+days.map(d=>'<th'+(ymd(d)===t?' class="td"':'')+'>'+ZS[d.getDay()]+'<b>'+d.getDate()+'</b></th>').join('')+'</tr></thead><tbody>';
   hours().forEach(x=>{h+='<tr><td class="hr">'+pad(x)+':00</td>'+days.map(d=>{const s=slotState(d,x);
-    return '<td>'+(s==='free'?'<button class="fr" data-id="'+ymd(d)+'_'+pad(x)+'">Liber</button>':'<button class="'+(s==='taken'?'tk':s==='past'?'ps':'cl')+'" disabled>'+(s==='taken'?((TAKEN[ymd(d)+'_'+pad(x)]||{service:'blocat'}).service==='blocat'?'Blocat':'Rezervat'):'')+'</button>')+'</td>'}).join('')+'</tr>'});
+    return '<td>'+(s==='free'?'<button class="fr" data-id="'+ymd(d)+'_'+pad(x)+'">Liber</button>':'<button class="'+(s==='taken'?((TAKEN[ymd(d)+'_'+pad(x)]||{service:'blocat'}).service==='blocat'?'tk tb':'tk'):s==='past'?'ps':'cl')+'" disabled>'+(s==='taken'?((TAKEN[ymd(d)+'_'+pad(x)]||{service:'blocat'}).service==='blocat'?'Blocat':'Rezervat'):'')+'</button>')+'</td>'}).join('')+'</tr>'});
   $('#tb').innerHTML=h+'</tbody>';paintFooter();
 }
 $('#tb').onclick=e=>{const b=e.target.closest('.fr');if(b)openForm(b.dataset.id)};
