@@ -160,7 +160,7 @@ $('#nx').onclick=()=>{ws.setDate(ws.getDate()+7);paint()};
 $('#az').onclick=()=>{ws=mon(new Date());paint()};
 function cell(d,h){
   const id=ymd(d)+'_'+pad(h),t=TAKEN[id],dt=new Date(d);dt.setHours(h,0,0,0);const past=dt<=new Date();
-  if(d.getDay()===0&&!t)return '<td><button class="cl" disabled></button></td>';
+  if(d.getDay()===3&&h>17&&!t&&!past)return '<td><button class="bl" disabled>Blocat</button></td>';
   if(t){const c=CONTACTS[id];
     if(t.service==='blocat')return '<td><button class="bl'+(past?' pb':'')+'" data-id="'+id+'">Blocat</button></td>';
     return '<td><button class="bk'+(past?' pb':'')+'" data-id="'+id+'">'+esc(c?c.name:'Programat')+'</button></td>'}
@@ -255,7 +255,7 @@ function openSlot(id){
   };
 }
 async function openDay(ds){
-  const ids=HOURS.map(h=>ds+'_'+pad(h)),free=ids.filter(i=>!TAKEN[i]&&slotDate(i)>new Date()),blk=ids.filter(i=>TAKEN[i]&&TAKEN[i].service==='blocat');
+  const ids=HOURS.map(h=>ds+'_'+pad(h)),free=ids.filter(i=>!TAKEN[i]&&slotDate(i)>new Date()&&!(slotDate(i).getDay()===3&&slotDate(i).getHours()>17)),blk=ids.filter(i=>TAKEN[i]&&TAKEN[i].service==='blocat');
   const dd=slotDate(ds+'_00');
   const w=modal('<h2>'+ZILE[dd.getDay()]+' '+pad(dd.getDate())+'.'+pad(dd.getMonth()+1)+'</h2><p class="mut">Orele deja programate nu sunt atinse.</p>'+
     (free.length?'<button class="btn" id="b1" style="margin-bottom:8px">Blochează toată ziua ('+free.length+' ore libere)</button>':'')+

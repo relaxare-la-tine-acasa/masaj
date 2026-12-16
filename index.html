@@ -102,7 +102,7 @@ body{padding-bottom:70px}#cm{display:block;margin:10px auto 0}#cm[hidden]{displa
 .sw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:8px 14px;display:flex;gap:10px;align-items:center;font:13px system-ui,sans-serif;z-index:20}.sw a{color:#fff;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.5);display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.sw a.on{background:#fff;color:#000}.sw .sp{margin-left:8px}.sw button{color:#fff;background:none;font:inherit;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.5);cursor:pointer;padding:0}.sw button.on{background:#fff;color:#000}
 </style>
 <script>
-const CFG={name:"Studio Masaj",open:9,close:23,step:2,cancelHours:4,days:[1,2,3,4,5,6],advanceDays:60,
+const CFG={name:"Studio Masaj",open:9,close:23,step:2,cancelHours:4,days:[0,1,2,3,4,5,6],advanceDays:60,
 services:[{id:'masaj',n:'Masaj total',m:60,p:120},{id:'spate',n:'Masaj parțial (spate și cervical)',m:30,p:70}]};
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
@@ -121,7 +121,7 @@ function slotState(date,h){
   const lim=new Date();lim.setDate(lim.getDate()+CFG.advanceDays);
   if(date>lim)return 'closed';
   if(dt<=now)return 'past';
-  return TAKEN[ymd(date)+'_'+pad(h)]?'taken':'free';
+  return (date.getDay()===3&&h>17)||TAKEN[ymd(date)+'_'+pad(h)]?'taken':'free';
 }
 const freeCount=d=>hours().filter(h=>slotState(d,h)==='free').length;
 
