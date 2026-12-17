@@ -244,7 +244,7 @@ function openSlot(id,booking){
   let mode='book';
   const w=modal('<h2>Oră liberă</h2><p class="when">'+esc(fmtId(id))+'</p><div class="seg"><button id="m1" class="on">Adaugă programare</button><button id="m2">Blochează ora</button></div>'+
     '<div id="fm"><div class="f"><label>Serviciu</label><select id="fs"><option value="masaj">'+esc(SV.masaj)+'</option><option value="spate">'+esc(SV.spate)+'</option></select></div>'+
-    '<div class="f"><label>Nume</label><input id="fn" autocomplete="off"></div><div class="f"><label>Telefon (opțional)</label><input id="fp" type="tel" autocomplete="off"></div><div class="f"><label>Email (opțional)</label><input id="fem" type="email" autocomplete="off" maxlength="120"></div>'+
+    '<div class="f"><label>Nume</label><input id="fn" autocomplete="off"></div><div class="f"><label>Telefon (opțional)</label><input id="fp" type="tel" autocomplete="off"></div><div class="f"><label>Email (pentru reminder)</label><input id="fem" type="email" autocomplete="off" maxlength="120"></div>'+
     '<div class="f"><label>Adresă (opțional)</label><input id="fa" autocomplete="off"></div><div class="f"><label>Observații (opțional)</label><textarea id="fo" rows="2"></textarea></div></div>'+
     '<button class="btn" id="go">Salvează programarea</button><p class="er" id="er"></p>');
   const sw=m=>{mode=m;w.q('#m1').classList.toggle('on',m==='book');w.q('#m2').classList.toggle('on',m==='block');w.q('#fm').hidden=m!=='book';w.q('#go').textContent=m==='book'?'Salvează programarea':'Blochează ora'};

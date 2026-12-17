@@ -161,7 +161,7 @@ function openForm(id){
   '<div class="f"><label for="fs">Serviciu</label><select id="fs">'+CFG.services.map(s=>'<option value="'+s.id+'">'+esc(s.n)+' · '+s.m+' min · '+s.p+' lei</option>').join('')+'</select></div>'+
   '<div class="f"><label for="fn">Nume</label><input id="fn" autocomplete="name" placeholder="Ex: Maria"></div>'+
   '<div class="f"><label for="fp">Telefon</label><input id="fp" type="tel" autocomplete="tel" placeholder="Ex: 0722 123 456"></div>'+
-  '<div class="f"><label for="fem">Email (opțional)</label><input id="fem" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="Ex: maria@exemplu.ro"></div>'+
+  '<div class="f"><label for="fem">Email (pentru reminder)</label><input id="fem" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="Ex: maria@exemplu.ro"></div>'+
   '<div class="f"><label for="fa">Adresa ta</label><input id="fa" autocomplete="street-address" placeholder="Ex: Str. Florilor nr. 5, bl. 3, ap. 12, interfon 12, Timișoara"><p class="mut" style="margin:6px 0 0;font-size:13px">Zone deservite: Timișoara, Dumbrăvița, Giroc, Moșnița, Ghiroda, Giarmata, Giarmata-Vii, Săcălaz. Același preț în toate zonele.</p></div>'+
   '<div class="f"><label for="fo">Observații (opțional)</label><textarea id="fo" rows="2" placeholder="Ex: relaxare sau dureri de spate"></textarea></div>'+
   '<p class="er" id="fe"></p><button class="btn" id="fg">Confirmă programarea</button></div>';
