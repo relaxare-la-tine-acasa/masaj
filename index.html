@@ -147,7 +147,7 @@ function initStore(render){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTaken()});
 }
 async function book(id,info){
-  try{await sb('/rest/v1/rpc/book_slot',{method:'POST',body:{p_slot:id,p_service:info.service,p_name:info.name,p_phone:info.phone,p_address:info.address,p_note:info.note||''}})}
+  try{await sb('/rest/v1/rpc/book_slot',{method:'POST',body:{p_slot:id,p_service:info.service,p_name:info.name,p_phone:info.phone,p_email:info.email||'',p_address:info.address,p_note:info.note||''}})}
   catch(e){if(e.message==='taken'){TAKEN[id]={service:info.service};RENDER()}throw e}
   TAKEN[id]={service:info.service};RENDER();
 }
@@ -161,6 +161,7 @@ function openForm(id){
   '<div class="f"><label for="fs">Serviciu</label><select id="fs">'+CFG.services.map(s=>'<option value="'+s.id+'">'+esc(s.n)+' · '+s.m+' min · '+s.p+' lei</option>').join('')+'</select></div>'+
   '<div class="f"><label for="fn">Nume</label><input id="fn" autocomplete="name" placeholder="Ex: Maria"></div>'+
   '<div class="f"><label for="fp">Telefon</label><input id="fp" type="tel" autocomplete="tel" placeholder="Ex: 0722 123 456"></div>'+
+  '<div class="f"><label for="fem">Email (opțional)</label><input id="fem" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="Ex: maria@exemplu.ro"></div>'+
   '<div class="f"><label for="fa">Adresa ta</label><input id="fa" autocomplete="street-address" placeholder="Ex: Str. Florilor nr. 5, bl. 3, ap. 12, interfon 12, Timișoara"><p class="mut" style="margin:6px 0 0;font-size:13px">Zone deservite: Timișoara, Dumbrăvița, Giroc, Moșnița, Ghiroda, Giarmata, Giarmata-Vii, Săcălaz. Același preț în toate zonele.</p></div>'+
   '<div class="f"><label for="fo">Observații (opțional)</label><textarea id="fo" rows="2" placeholder="Ex: relaxare sau dureri de spate"></textarea></div>'+
   '<p class="er" id="fe"></p><button class="btn" id="fg">Confirmă programarea</button></div>';
@@ -173,9 +174,10 @@ function openForm(id){
     const n=ov.querySelector('#fn').value.trim(),p=ov.querySelector('#fp').value.trim(),e=ov.querySelector('#fe');
     if(n.length<2){e.textContent='Scrie numele tău.';return}
     if(p.replace(/\D/g,'').length<9){e.textContent='Numărul de telefon pare incomplet.';return}
+    const em=ov.querySelector('#fem').value.trim();if(em&&(em.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))){e.textContent='Adresa de email pare greșită. Corecteaz-o sau las-o goală.';return}
     const ad=ov.querySelector('#fa').value.trim();if(ad.length<5){e.textContent='Scrie adresa ta.';return}
     const btn=ov.querySelector('#fg');btn.disabled=true;e.textContent='';
-    const info={name:n,phone:p,address:ad,note:ov.querySelector('#fo').value.trim(),service:ov.querySelector('#fs').value};
+    const info={name:n,phone:p,email:em,address:ad,note:ov.querySelector('#fo').value.trim(),service:ov.querySelector('#fs').value};
     try{await book(id,info);
       ov.querySelector('.md').innerHTML='<div class="ok"><div class="tick">✓</div><h2>Ești programat(ă)</h2><p>'+esc(fmtId(id))+'<br>'+esc(svc(info.service).n)+'</p><p class="mut">Te rugăm să ajungi cu 5 minute mai devreme. Poți anula din pagină, cu cel puțin '+CFG.cancelHours+' ore înainte.</p><a class="btn sec" id="fq" href="https://wa.me/40727448615?text=Bun%C4%83%20ziua%21%20Am%20o%20%C3%AEntrebare%20despre%20masajul%20la%20domiciliu." target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Ai o întrebare? Scrie-mi pe WhatsApp</a><button class="btn" id="fc" style="margin-top:10px">Închide</button></div>';
       ov.querySelector('#fc').onclick=close;

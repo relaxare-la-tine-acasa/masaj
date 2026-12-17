@@ -196,7 +196,7 @@ function paintList(){
     if(d!==last){last=d;const dd=slotDate(i);out+='<div class="dh">'+ZILE[dd.getDay()]+' '+pad(dd.getDate())+'.'+pad(dd.getMonth()+1)+'.'+dd.getFullYear()+'</div>'}
     const c=CONTACTS[i]||{},svc=(TAKEN[i]||{}).service,tel=dg(c.phone),maps=c.address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.address):'';
     out+='<div class="it"><div class="t">'+i.split('_')[1]+':00 · '+esc(c.name||'—')+'</div><div class="s">'+esc(SV[svc]||svc)+'</div>'+
-      (c.phone?'<div class="l">📞 <a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a></div>':'')+
+      (c.phone?'<div class="l">📞 <a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a></div>':'')+(c.email?'<div class="l">✉️ <a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a></div>':'')+
       (c.address?'<div class="l">📍 '+esc(c.address)+'</div>':'')+
       (c.note?'<div class="l mut">📝 '+esc(c.note)+'</div>':'')+
       '<div class="row">'+(maps?'<button data-maps="'+esc(maps)+'">Deschide harta</button>':'')+'<button class="dn" data-del="'+esc(i)+'">Anulează</button></div></div>';
@@ -237,14 +237,14 @@ function openSlot(id,booking){
   if(t&&t.service==='blocat'&&!booking)return;
   if(t&&t.service!=='blocat'){const c=CONTACTS[id]||{},tel=dg(c.phone);
     const w=modal('<h2>'+esc(c.name||'Programare')+'</h2><p class="when">'+esc(fmtId(id))+'</p><p class="mut" style="margin:0 0 6px">'+esc(SV[t.service]||t.service)+'</p>'+
-      (c.phone?'<p>📞 <a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a></p>':'')+(c.address?'<p>📍 '+esc(c.address)+'</p>':'')+(c.note?'<p class="mut">📝 '+esc(c.note)+'</p>':'')+
+      (c.phone?'<p>📞 <a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a></p>':'')+(c.email?'<p>✉️ <a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a></p>':'')+(c.address?'<p>📍 '+esc(c.address)+'</p>':'')+(c.note?'<p class="mut">📝 '+esc(c.note)+'</p>':'')+
       (c.address?'<button class="btn alt" id="mp" style="margin-bottom:8px">Deschide harta</button>':'')+'<button class="btn dn" id="go">Anulează programarea</button><p class="er" id="er"></p>');
     if(c.address)w.q('#mp').onclick=()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.address),'_blank','noopener');
     w.q('#go').onclick=()=>{w.close();askCancel(id)};return}
   let mode='book';
   const w=modal('<h2>Oră liberă</h2><p class="when">'+esc(fmtId(id))+'</p><div class="seg"><button id="m1" class="on">Adaugă programare</button><button id="m2">Blochează ora</button></div>'+
     '<div id="fm"><div class="f"><label>Serviciu</label><select id="fs"><option value="masaj">'+esc(SV.masaj)+'</option><option value="spate">'+esc(SV.spate)+'</option></select></div>'+
-    '<div class="f"><label>Nume</label><input id="fn" autocomplete="off"></div><div class="f"><label>Telefon (opțional)</label><input id="fp" type="tel" autocomplete="off"></div>'+
+    '<div class="f"><label>Nume</label><input id="fn" autocomplete="off"></div><div class="f"><label>Telefon (opțional)</label><input id="fp" type="tel" autocomplete="off"></div><div class="f"><label>Email (opțional)</label><input id="fem" type="email" autocomplete="off" maxlength="120"></div>'+
     '<div class="f"><label>Adresă (opțional)</label><input id="fa" autocomplete="off"></div><div class="f"><label>Observații (opțional)</label><textarea id="fo" rows="2"></textarea></div></div>'+
     '<button class="btn" id="go">Salvează programarea</button><p class="er" id="er"></p>');
   const sw=m=>{mode=m;w.q('#m1').classList.toggle('on',m==='book');w.q('#m2').classList.toggle('on',m==='block');w.q('#fm').hidden=m!=='book';w.q('#go').textContent=m==='book'?'Salvează programarea':'Blochează ora'};
@@ -252,6 +252,7 @@ function openSlot(id,booking){
   w.q('#go').onclick=async()=>{
     const er=w.q('#er');
     if(mode==='book'&&w.q('#fn').value.trim().length<2){er.textContent='Scrie numele clientului.';return}
+    const em=mode==='book'?w.q('#fem').value.trim():'';if(em&&(em.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))){er.textContent='Emailul pare greșit.';return}
     const ok=await run(w.q('#go'),async()=>{
       const svc=mode==='block'?'blocat':w.q('#fs').value;
       const had=TAKEN[id]&&TAKEN[id].service==='blocat';
@@ -259,7 +260,7 @@ function openSlot(id,booking){
       await api('/rest/v1/taken',{method:'POST',body:{id,service:svc},prefer:'return=minimal'});
       TAKEN[id]={id,service:svc};
       if(mode==='book'){
-        const ph=w.q('#fp').value.trim(),row={id,name:w.q('#fn').value.trim(),phone:ph,phone_key:dg(ph).slice(-9),address:w.q('#fa').value.trim(),note:w.q('#fo').value.trim()||null,service:svc};
+        const ph=w.q('#fp').value.trim(),row={id,name:w.q('#fn').value.trim(),phone:ph,phone_key:dg(ph).slice(-9),email:em||null,address:w.q('#fa').value.trim(),note:w.q('#fo').value.trim()||null,service:svc};
         try{await api('/rest/v1/contacts',{method:'POST',body:row,prefer:'return=minimal'})}catch(e){try{await api('/rest/v1/taken?id=eq.'+encodeURIComponent(id),{method:'DELETE'})}catch(x){}delete TAKEN[id];if(had){try{await api('/rest/v1/taken',{method:'POST',body:{id,service:'blocat'},prefer:'return=minimal'});TAKEN[id]={id,service:'blocat'}}catch(x){}}throw e}
         CONTACTS[id]=row;
       }
